@@ -1,30 +1,30 @@
 # Muse Register
 
-用于 Muse 注册流程自动化的本地 Web 工具。项目默认不包含任何账号、银行卡、代理、邀请码或第三方服务凭证；这些内容只能放在本机 `.env` 或通过 Web 界面导入。
+Alat Web lokal untuk mengotomatisasi proses pendaftaran Muse. Proyek ini secara default tidak berisi akun, kartu bank, proxy, kode undangan, atau kredensial layanan pihak ketiga apa pun; semua itu hanya boleh disimpan di `.env` lokal atau diimpor melalui antarmuka Web.
 
-## 安全说明
+## Keamanan
 
-不要提交以下内容：
+Jangan commit hal-hal berikut:
 
-- `.env`、`.card_key`、数据库文件和 `data/` 日志
-- 邮箱账号/密码、OAuth client ID、refresh token、IMAP 授权码
-- 银行卡号、有效期、CVV、ZIP、代理用户名和密码
-- Roxy API Token、Workspace/Project ID、邀请码
-- 个人邮箱文件或任何真实站点地址
+- `.env`, `.card_key`, file database, dan log `data/`
+- Akun/password email, OAuth client ID, refresh token, kode otorisasi IMAP
+- Nomor kartu bank, masa berlaku, CVV, ZIP, username dan password proxy
+- Roxy API Token, Workspace/Project ID, kode undangan
+- File email pribadi atau alamat situs asli apa pun
 
-仓库已通过 `.gitignore` 排除这些文件。若凭证曾经被提交过，请立即撤销/轮换，并清理 Git 历史后再公开仓库。
+Repositori sudah mengecualikan file-file tersebut melalui `.gitignore`. Jika kredensial pernah ter-commit, segera cabut/rotasi, lalu bersihkan riwayat Git sebelum repositori dipublikasikan.
 
-## 环境要求
+## Persyaratan Lingkungan
 
 - Windows 10/11
 - Python 3.11+
-- RoxyBrowser（使用 `roxy` 驱动时）
-- 可用的邮箱取码来源（Outlook、IMAP 或 Generic API）
+- RoxyBrowser (saat memakai driver `roxy`)
+- Sumber pengambilan kode email yang tersedia (Outlook, IMAP, atau Generic API)
 
-## 安装
+## Instalasi
 
 ```powershell
-git clone <你的仓库地址>
+git clone <alamat-repositori-anda>
 cd muse-register
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -33,77 +33,88 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-## 配置
+## Konfigurasi
 
-编辑本机 `.env`，至少按实际使用方式填写：
+Edit `.env` lokal, isi minimal sesuai cara pemakaian Anda:
 
 ```dotenv
-# roxy 或 local
+# roxy atau local
 REGISTRATION_DRIVER=roxy
 
-# Roxy 本地 API；Token、Workspace ID 只保存在本机
+# API lokal Roxy; Token dan Workspace ID hanya disimpan di mesin ini
 ROXY_API_BASE=http://127.0.0.1:50100
 ROXY_API_TOKEN=
 ROXY_WORKSPACE_ID=
 ROXY_PROJECT_ID=
 
-# 邮箱来源：outlook / imap / generic_api
+# Sumber email: outlook / imap / generic_api
 EMAIL_SOURCE=outlook
 OUTLOOK_API_BASE=
 
-# 代理可选；每行一个，或在 Web 界面填写
+# Proxy opsional; satu per baris, atau isi lewat antarmuka Web
 PROXY_POOL=
 PROXY_EXTRACT_API=
 
-# 可选邀请码
+# Kode undangan opsional
 INVITE_CODE=
 ```
 
-也可以启动后在 Web 界面的“邮箱池、代理池、卡池、指纹浏览器”中配置。真实数据会写入本地数据库，不会自动上传。
+Anda juga bisa mengaturnya setelah aplikasi berjalan, lewat menu "Kolam Email, Kolam Proxy, Kolam Kartu, Browser Sidik Jari" di antarmuka Web. Data asli ditulis ke database lokal dan tidak diunggah otomatis.
 
-## 启动
-
-```powershell
-python web.py --host 127.0.0.1 --port 8801
-```
-
-打开 http://127.0.0.1:8801/ 。Windows 下也可运行项目中的启动脚本。
-
-使用 Roxy 时，先启动 RoxyBrowser 本地客户端，确认 API 地址和 Token 可用，再在“指纹浏览器”中选择 Roxy 并填写 Workspace ID。
-
-## 使用流程
-
-1. 在“邮箱池”导入邮箱或配置邮箱服务。
-2. 在“卡池（可选）”添加年龄验证卡；卡号和 CVV 会加密存储在本地数据库。
-3. 在“代理池”填写美国/加拿大出口代理（如流程需要）。
-4. 在“注册”选择执行模式、注册数量和注册线程，点击开始注册。
-5. 在“账号/任务”查看结果和实时日志；失败任务可打开日志定位问题。
-
-## 端口与部署
-
-默认只监听 `127.0.0.1`，适合本机使用。若需要局域网访问，请明确设置监听地址并自行配置防火墙和访问控制；不要直接将管理界面暴露到公网。
+## Menjalankan
 
 ```powershell
-python web.py --host 0.0.0.0 --port 8801
+python web.py --host 127.0.0.1 --port 8799
 ```
 
-生产部署建议使用反向代理、身份认证、HTTPS，并把 `.env`、数据库和日志放在仓库目录之外或确保它们被忽略。
+Buka http://127.0.0.1:8799/ . Di Windows, Anda juga bisa menjalankan skrip peluncur yang ada di proyek ini.
 
-## GitHub 发布
+Saat memakai Roxy, jalankan dulu klien lokal RoxyBrowser, pastikan alamat API dan Token bisa dipakai, lalu di "Browser Sidik Jari" pilih Roxy dan isi Workspace ID.
 
-首次发布前检查：
+## Alur Penggunaan
+
+1. Di "Kolam Email", impor email atau konfigurasikan layanan email.
+2. Di "Kolam Kartu (opsional)", tambahkan kartu verifikasi usia; nomor kartu dan CVV disimpan terenkripsi di database lokal.
+3. Di "Kolam Proxy", isi proxy keluar Amerika Serikat/Kanada (jika alur membutuhkannya).
+4. Di "Pendaftaran", pilih mode eksekusi, jumlah pendaftaran, dan jumlah thread pendaftaran, lalu klik mulai pendaftaran.
+5. Di "Akun/Tugas", lihat hasil dan log real-time; tugas yang gagal bisa dibuka lognya untuk mencari penyebabnya.
+
+## Port dan Deployment
+
+Secara default hanya mendengarkan `127.0.0.1`, cocok untuk pemakaian lokal. Jika butuh akses dari jaringan lokal (LAN), tentukan alamat listen secara eksplisit dan atur sendiri firewall serta kontrol aksesnya; jangan langsung mengekspos antarmuka admin ke internet publik.
+
+```powershell
+python web.py --host 0.0.0.0 --port 8799
+```
+
+Untuk deployment produksi, disarankan memakai reverse proxy, autentikasi, dan HTTPS, serta menaruh `.env`, database, dan log di luar direktori repositori atau memastikan semuanya diabaikan (ignored).
+
+## Deploy di Dokploy
+
+Repositori ini sudah dilengkapi `Dockerfile` (Python 3.11-slim, Flask, port `8799`):
+
+1. Di Dokploy, buat Application baru dari repositori fork ini.
+2. Atur port aplikasi ke `8799`.
+3. Isi environment variable yang dibutuhkan di menu Environment Dokploy (misalnya `REGISTRATION_DRIVER`, `ROXY_API_BASE`, `ROXY_API_TOKEN`, `ROXY_WORKSPACE_ID`, `EMAIL_SOURCE`) — jangan commit `.env` berisi kredensial asli.
+4. Deploy, lalu buka domain yang Anda pasang di Dokploy.
+
+Jangan mengekspos aplikasi ini ke publik tanpa autentikasi — antarmuka ini mengelola akun, kartu, dan proxy Anda.
+
+## Publikasi ke GitHub
+
+Sebelum publikasi pertama, periksa:
 
 ```powershell
 git status --short
 git ls-files
 ```
 
-确认列表中没有 `.env`、`.card_key`、`muse.sqlite3`、`data/`、邮箱文件或日志后，再提交和推送：
+Pastikan daftar tersebut tidak berisi `.env`, `.card_key`, `muse.sqlite3`, `data/`, file email, atau log, lalu commit dan push:
 
 ```powershell
 git add .
 git commit -m "Initial public code release"
 git branch -M main
-git remote add origin https://github.com/<用户名>/<仓库名>.git
+git remote add origin https://github.com/<nama-pengguna>/<nama-repositori>.git
 git push -u origin main
 ```

@@ -1,0 +1,14 @@
+.git
+.env
+*.sqlite3
+*.db
+data/
+logs/
+_logs/
+_probe/
+cache/
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+.vscode/

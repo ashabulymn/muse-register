@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-Flask 本地控制台 - Muse by Meta 注册机
+Konsol Lokal Flask — Muse by Meta Register
 
-所有接口返回 JSON；前端是单页 templates/index.html (原生 JS + fetch)。
-默认绑定 127.0.0.1:8799。
+Semua endpoint mengembalikan JSON; frontend adalah satu halaman templates/index.html (JS murni + fetch).
+Binding default 127.0.0.1:8799.
 """
 import logging
 
@@ -34,7 +34,7 @@ def _hot_update_attrs(mapping: dict, data: dict) -> None:
 
 
 def _update_env_file(updates: dict[str, str]) -> None:
-    """把配置项写入 .env (空值=删除该键)。"""
+    """Menulis item konfigurasi ke .env (nilai kosong = hapus kunci itu)."""
     import pathlib
     env_path = pathlib.Path(__file__).resolve().parent.parent / ".env"
     lines = []
@@ -60,19 +60,19 @@ def _update_env_file(updates: dict[str, str]) -> None:
 def create_app() -> Flask:
     app = Flask(__name__)
 
-    # ==================== 首页 ====================
+    # ==================== Beranda ====================
 
     @app.route("/")
     def index():
         return render_template("index.html")
 
-    # ==================== 健康检查 ====================
+    # ==================== Pemeriksaan Kesehatan ====================
 
     @app.get("/api/health")
     def api_health():
         return jsonify({"ok": True})
 
-    # ==================== 配置读写 ====================
+    # ==================== Baca/Tulis Konfigurasi ====================
 
     @app.get("/api/config")
     def api_get_config():
@@ -167,11 +167,11 @@ def create_app() -> Flask:
                 discovered = RoxyBrowserClient().list_workspaces()
                 items = discovered.get("items") or []
                 if not discovered.get("ok") or not items:
-                    raise RuntimeError("未能从当前 Roxy 账号读取工作区，请检查 API Base 和 API Token")
+                    raise RuntimeError("Tidak bisa membaca workspace dari akun Roxy saat ini, periksa API Base dan API Token")
                 selected = items[0]
                 workspace_id = str(selected.get("id") or "").strip()
                 if not workspace_id:
-                    raise RuntimeError("Roxy 工作区返回缺少 ID")
+                    raise RuntimeError("Balasan workspace Roxy tidak berisi ID")
                 project_id = str(selected.get("projectId") or "").strip()
                 roxy_cfg.ROXY_WORKSPACE_ID = workspace_id
                 roxy_cfg.ROXY_PROJECT_ID = project_id
@@ -184,13 +184,13 @@ def create_app() -> Flask:
                     "name": str(selected.get("name") or ""),
                     "project_id": project_id,
                 }
-                logger.info("[Roxy] 自动选择工作区 id=%s name=%s", workspace_id, workspace_info["name"])
+                logger.info("[Roxy] Memilih workspace otomatis id=%s name=%s", workspace_id, workspace_info["name"])
             except Exception as exc:
-                return jsonify({"ok": False, "error": f"Roxy 工作区自动获取失败: {exc}"}), 400
+                return jsonify({"ok": False, "error": f"Gagal mengambil workspace Roxy otomatis: {exc}"}), 400
 
         return jsonify({"ok": True, "workspace": workspace_info})
 
-    # ==================== 指纹浏览器健康检查 ====================
+    # ==================== Pemeriksaan Kesehatan Browser Sidik Jari ====================
 
     @app.get("/api/fingerprint/health")
     def api_fingerprint_health():
@@ -210,20 +210,20 @@ def create_app() -> Flask:
             except Exception as e:
                 out["roxy"] = {"reachable": False, "error": str(e)[:200], "base": roxy_base}
         else:
-            out["roxy"] = {"reachable": False, "error": "未配置 ROXY_API_BASE"}
+            out["roxy"] = {"reachable": False, "error": "ROXY_API_BASE belum dikonfigurasi"}
 
         try:
             import cloakbrowser
             out["cloak"] = {"available": True}
         except ImportError:
-            out["cloak"] = {"available": False, "error": "未安装 cloakbrowser (pip install cloakbrowser)"}
+            out["cloak"] = {"available": False, "error": "cloakbrowser belum terinstal (pip install cloakbrowser)"}
         except Exception as e:
             out["cloak"] = {"available": True, "note": str(e)[:100]}
 
         out["driver"] = roxy_cfg.REGISTRATION_DRIVER
         return jsonify(out)
 
-    # ==================== 账号 ====================
+    # ==================== Akun ====================
 
     @app.get("/api/accounts")
     def api_list_accounts():
@@ -235,7 +235,7 @@ def create_app() -> Flask:
             "total": db.count_accounts(),
         })
 
-    # ==================== 邮箱池 ====================
+    # ==================== Kolam Email ====================
 
     @app.get("/api/emails")
     def api_list_emails():
@@ -254,7 +254,7 @@ def create_app() -> Flask:
 
     @app.post("/api/emails/<email>/status")
     def api_set_email_status(email):
-        """手动切换邮箱状态: available(可用) / disabled(停用) / used(已用)。"""
+        """Mengubah status email secara manual: available (tersedia) / disabled (dinonaktifkan) / used (terpakai)."""
         data = request.get_json(force=True, silent=True) or {}
         status = str(data.get("status") or "").strip().lower()
         source = (data.get("source") or "").strip() or None
@@ -263,56 +263,56 @@ def create_app() -> Flask:
         except ValueError as exc:
             return jsonify({"ok": False, "error": str(exc)}), 400
         if not changed:
-            return jsonify({"ok": False, "error": f"未找到邮箱 {email}"}), 404
+            return jsonify({"ok": False, "error": f"Email {email} tidak ditemukan"}), 404
         return jsonify({"ok": True, "email": email, "status": status})
 
     @app.post("/api/emails/import")
     def api_import_emails():
         """
-        统一邮箱导入接口 (复刻 turb)。
+        Endpoint impor email terpadu (meniru turb).
 
-        支持三种模式:
-            1. { source, text }       直接传多行文本 (WebUI 粘贴用)
-            2. { source, file_path }  从文件读取
-            3. { source, records }    已解析的对象数组
+        Mendukung tiga mode:
+            1. { source, text }       langsung kirim teks multi-baris (untuk tempel di WebUI)
+            2. { source, file_path }  baca dari file
+            3. { source, records }    array objek yang sudah diurai
 
-        支持分隔符: ---- 或 ====
+        Pemisah yang didukung: ---- atau ====
 
         Outlook (source=outlook):
-            4 段: email----password----clientId----refreshToken
-            6 段: email----password----clientId----refreshToken----recoveryEmail----recoveryCode
+            4 segmen: email----password----clientId----refreshToken
+            6 segmen: email----password----clientId----refreshToken----recoveryEmail----recoveryCode
 
         Generic API (source=generic_api):
-            2 段: email----codeUrl
+            2 segmen: email----codeUrl
 
         IMAP (source=imap):
-            2 段: email----imapPassword
-            或 多行 imap_server / imap_port / imap_ssl 统一配置
+            2 segmen: email----imapPassword
+            atau konfigurasi terpadu multi-baris imap_server / imap_port / imap_ssl
         """
         data = request.get_json(force=True, silent=True) or {}
         source = str(data.get("source") or "outlook").strip().lower()
         if source not in ("outlook", "generic_api", "imap", "omnimail"):
-            return jsonify({"ok": False, "error": f"未知 source={source}，可选 outlook / generic_api / imap / omnimail"}), 400
+            return jsonify({"ok": False, "error": f"source tidak dikenal={source}, pilihan outlook / generic_api / imap / omnimail"}), 400
 
-        # ---- OmniMail 特殊: 从 API 拉全量 mailbox ----
+        # ---- Kasus khusus OmniMail: tarik seluruh mailbox dari API ----
         if source == "omnimail":
             base = str(data.get("omnimail_base") or "").strip()
             email = str(data.get("omnimail_email") or "").strip()
             password = str(data.get("omnimail_password") or "").strip()
             device_name = str(data.get("omnimail_device") or "muse-register").strip()
-            # 允许留空 → 从 config 默认值读取 (.env)
+            # Boleh dikosongkan → dibaca dari nilai default config (.env)
             if not (base and email and password):
                 from config.email import OMNIMAIL_BASE as _def_base, OMNIMAIL_EMAIL as _def_email, OMNIMAIL_PASSWORD as _def_pass
                 base = base or _def_base
                 email = email or _def_email
                 password = password or _def_pass
             if not (base and email and password):
-                return jsonify({"ok": False, "error": "omnimail_base / omnimail_email / omnimail_password 未填写，且 .env 也没有默认值"}), 400
+                return jsonify({"ok": False, "error": "omnimail_base / omnimail_email / omnimail_password belum diisi, dan .env juga tidak punya nilai default"}), 400
             try:
                 added, skipped = db.import_omnimail_from_api(base, email, password, device_name)
                 return jsonify({"ok": True, "source": "omnimail", "inserted": added, "skipped": skipped, "parsed": added + skipped})
             except Exception as exc:
-                return jsonify({"ok": False, "error": f"OmniMail API 同步失败: {exc}"}), 500
+                return jsonify({"ok": False, "error": f"Sinkronisasi API OmniMail gagal: {exc}"}), 500
 
         imap_server = str(data.get("imap_server") or "").strip()
         try:
@@ -333,9 +333,9 @@ def create_app() -> Flask:
                         p = Path(__file__).resolve().parent.parent / file_path
                     text = p.read_text(encoding="utf-8")
                 except Exception as exc:
-                    return jsonify({"ok": False, "error": f"读取文件失败: {exc}"}), 400
+                    return jsonify({"ok": False, "error": f"Gagal membaca file: {exc}"}), 400
             if not text:
-                return jsonify({"ok": False, "error": "records / text / file_path 至少传一个"}), 400
+                return jsonify({"ok": False, "error": "records / text / file_path, minimal kirim satu"}), 400
 
             records = []
             for raw in text.splitlines():
@@ -374,7 +374,7 @@ def create_app() -> Flask:
             need = ("email----codeUrl" if source == "generic_api"
                     else "email----imapPassword" if source == "imap"
                     else "email----password----clientId----refreshToken")
-            return jsonify({"ok": False, "error": f"未解析到有效邮箱行。格式: {need}，分隔符 ---- 或 ===="}), 400
+            return jsonify({"ok": False, "error": f"Tidak ada baris email valid yang terurai. Format: {need}, pemisah ---- atau ===="}), 400
 
         if source == "generic_api":
             inserted, skipped = db.import_generic_api_emails(records)
@@ -397,7 +397,7 @@ def create_app() -> Flask:
         db.delete_email_pool_entry(email, source=src)
         return jsonify({"ok": True})
 
-    # ==================== 银行卡池 ====================
+    # ==================== Kolam Kartu Bank ====================
 
     @app.get("/api/cards")
     def api_list_cards():
@@ -425,7 +425,7 @@ def create_app() -> Flask:
         data = request.get_json(force=True, silent=True) or {}
         text = str(data.get("text") or "")
         if not text.strip():
-            return jsonify({"ok": False, "error": "请先粘贴银行卡信息"}), 400
+            return jsonify({"ok": False, "error": "Tempel dulu info kartu bank"}), 400
         try:
             inserted, errors = card_pool.import_pasted_cards(text)
             return jsonify({
@@ -435,7 +435,7 @@ def create_app() -> Flask:
                 "errors": errors[:10],
             })
         except Exception as exc:
-            logger.exception("[CardPool] 批量导入失败")
+            logger.exception("[CardPool] Impor massal gagal")
             return jsonify({"ok": False, "error": str(exc)}), 400
 
     @app.delete("/api/cards/<int:card_id>")
@@ -443,7 +443,7 @@ def create_app() -> Flask:
         card_pool.remove_card(card_id)
         return jsonify({"ok": True})
 
-    # ==================== 代理池 ====================
+    # ==================== Kolam Proxy ====================
 
     @app.get("/api/proxies")
     def api_list_proxies():
@@ -460,7 +460,7 @@ def create_app() -> Flask:
             proxy_cfg.PROXY_POOL_UPSTREAM_PROXY = data["upstream"]
         if "extract_api" in data:
             proxy_cfg.PROXY_EXTRACT_API = str(data.get("extract_api") or "").strip()
-        # 持久化到 .env (重启不丢, ; 分隔, env_loader 按 ; 拆分)
+        # Disimpan permanen ke .env (tidak hilang saat restart, dipisah ;, env_loader memisah berdasarkan ;)
         _update_env_file({
             "PROXY_POOL": ";".join(pool),
             "PROXY_POOL_UPSTREAM_PROXY": str(data.get("upstream", "")),
@@ -468,7 +468,7 @@ def create_app() -> Flask:
         })
         return jsonify({"ok": True, "count": len(pool)})
 
-    # ==================== 注册任务 ====================
+    # ==================== Tugas Pendaftaran ====================
 
     @app.post("/api/register")
     def api_submit_registration():
@@ -477,9 +477,9 @@ def create_app() -> Flask:
             count = int(data.get("count", 1))
             workers = int(data.get("workers", 3))
         except (TypeError, ValueError):
-            return jsonify({"ok": False, "error": "注册数量或注册线程不合法"}), 400
+            return jsonify({"ok": False, "error": "Jumlah pendaftaran atau thread pendaftaran tidak valid"}), 400
         if count < 1:
-            return jsonify({"ok": False, "error": "注册数量必须大于 0"}), 400
+            return jsonify({"ok": False, "error": "Jumlah pendaftaran harus lebih dari 0"}), 400
         workers = max(1, min(16, workers))
         email_source = data.get("email_source", "outlook")
         jobs = svc.submit_registration(count=count, email_source=email_source, workers=workers)
@@ -490,7 +490,7 @@ def create_app() -> Flask:
         limit = int(request.args.get("limit", 100))
         offset = int(request.args.get("offset", 0))
         items = db.list_jobs(limit=limit, offset=offset)
-        # 兼容旧任务：此前邮箱只在注册成功时落库，失败任务从日志补回一次。
+        # Kompatibel dengan tugas lama: sebelumnya email hanya disimpan saat pendaftaran berhasil, tugas gagal dipulihkan sekali dari log.
         for item in items:
             if item.get("email"):
                 continue
@@ -514,7 +514,7 @@ def create_app() -> Flask:
         data = request.get_json(force=True, silent=True) or {}
         raw_ids = data.get("ids") or []
         if not isinstance(raw_ids, list):
-            return jsonify({"ok": False, "error": "ids 必须是数组"}), 400
+            return jsonify({"ok": False, "error": "ids harus berupa array"}), 400
         ids = []
         for value in raw_ids:
             try:
@@ -524,7 +524,7 @@ def create_app() -> Flask:
             except (TypeError, ValueError):
                 continue
         if not ids:
-            return jsonify({"ok": False, "error": "请至少选择一个任务"}), 400
+            return jsonify({"ok": False, "error": "Pilih minimal satu tugas"}), 400
 
         deleted, errors = [], []
         for job_id in ids:
@@ -532,7 +532,7 @@ def create_app() -> Flask:
             if result.get("ok"):
                 deleted.append(job_id)
             else:
-                errors.append({"id": job_id, "error": result.get("error") or "删除失败"})
+                errors.append({"id": job_id, "error": result.get("error") or "Gagal menghapus"})
         return jsonify({"ok": True, "deleted": deleted, "errors": errors})
 
     @app.get("/api/jobs/<int:job_id>/log")
@@ -550,14 +550,14 @@ def create_app() -> Flask:
 
 
 def run(host: str = "127.0.0.1", port: int = 8799, debug: bool = False):
-    """启动 WebUI。优先 waitress (生产级, 稳定)；未安装则回退 Flask dev server。"""
+    """Menjalankan WebUI. Prioritas waitress (kelas produksi, stabil); jika belum terinstal, kembali ke Flask dev server."""
     svc.recover_interrupted_jobs()
     app = create_app()
-    logger.info(f"[WebUI] 启动 http://{host}:{port}")
+    logger.info(f"[WebUI] Berjalan di http://{host}:{port}")
     try:
         from waitress import serve
-        logger.info("[WebUI] 使用 waitress 服务器 (threads=16)")
+        logger.info("[WebUI] Menggunakan server waitress (threads=16)")
         serve(app, host=host, port=port, threads=16)
     except ImportError:
-        logger.warning("[WebUI] waitress 未安装, 使用 Flask dev server (建议 pip install waitress)")
+        logger.warning("[WebUI] waitress belum terinstal, memakai Flask dev server (disarankan pip install waitress)")
         app.run(host=host, port=port, debug=debug, threaded=True)
